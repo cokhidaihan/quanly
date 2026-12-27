@@ -184,7 +184,7 @@
         if (quanLy) {
           h.push(el('span', {}, [
             el('button', { onclick: function () { formDuAn(khung, d); } }, 'Sửa'), ' ',
-            el('button', { onclick: function () { manThanhVien(d); } }, 'Phân quyền')
+            toi.vaiTro !== 'quan_tri' ? '' : el('button', { onclick: function () { manThanhVien(d); } }, 'Phân quyền')
           ]));
         }
         return h;
