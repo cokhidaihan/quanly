@@ -196,3 +196,6 @@ main:has(.muc-TC:not(.thuGon)), main:has(.muc-Mua:not(.thuGon)), main:has(.bangT
 .bangMua .dongFile { flex-wrap: wrap; }
 .bangMua .dongFile small { width: 100%; }
 form input[type=file] { max-width: 240px; }
+.thanhMua { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.thanhMua input { flex: 1 1 220px; max-width: 360px; }
+.thanhMua select { max-width: 260px; }
