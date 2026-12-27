@@ -193,3 +193,6 @@ main:has(.muc-TC:not(.thuGon)), main:has(.muc-Mua:not(.thuGon)), main:has(.bangT
 .dongChia button { font-size: 11px; padding: 0 6px; }
 .nhomNut.doc { flex-direction: column; gap: 3px; }
 .bangMua .tenFile { max-width: 140px; }
+.bangMua .dongFile { flex-wrap: wrap; }
+.bangMua .dongFile small { width: 100%; }
+form input[type=file] { max-width: 240px; }

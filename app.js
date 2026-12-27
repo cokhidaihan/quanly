@@ -137,7 +137,7 @@
       if (Array.isArray(t[2])) {
         nhap = el('select', {}, t[2].map(function (x) { return el('option', { value: x[0] }, x[1]); }));
       } else {
-        nhap = el('input', { type: t[2] });
+        nhap = el('input', t[2] === 'files' ? { type: 'file', multiple: true } : { type: t[2] });
       }
       if (t[3]) nhap.value = t[3];
       nhap.disabled = !!t[4];
@@ -150,7 +150,7 @@
       onsubmit: function (ev) {
         ev.preventDefault();
         var d = {};
-        Object.keys(o).forEach(function (k) { d[k] = o[k].type === 'file' ? o[k].files[0] : o[k].value; });
+        Object.keys(o).forEach(function (k) { d[k] = o[k].type !== 'file' ? o[k].value : o[k].multiple ? Array.prototype.slice.call(o[k].files) : o[k].files[0]; });
         nut.disabled = true;
         bao('Đang lưu...');
         khiLuu(d).catch(function (err) { nut.disabled = false; baoLoi(err); });
@@ -1142,6 +1142,8 @@
     return muc;
   }
 
+  var LOAI_TL_MUA = { HD: 'Hợp đồng', BG: 'Báo giá', XN: 'Xác nhận đặt hàng', CO: 'CO', CQ: 'CQ', KHAC: 'Tài liệu khác' };
+
   function manMuaHang(locDA) {
     var lan = ++lanVe;
     var oTim = el('input', { type: 'search', placeholder: 'Tìm số đơn, nhà cung cấp, nội dung...' });
@@ -1167,7 +1169,11 @@
 
     function moForm(tieu, truong, khiLuu) {
       khung.replaceChildren(el('h2', {}, tieu), bieuMau(truong, function (d) {
-        return khiLuu(d).then(function () { bao('Đã lưu.'); khung.replaceChildren(); return tai(); });
+        // lỗi ném ra ngay (file quá lớn, chưa chọn file) cũng phải báo và mở lại nút Lưu
+        return new Promise(function (xong) { xong(khiLuu(d)); }).then(function (loiFile) {
+          if (typeof loiFile === 'string' && loiFile) bao(loiFile, true); else bao('Đã lưu.');
+          khung.replaceChildren(); return tai();
+        });
       }), el('p', {}, el('button', { onclick: function () { khung.replaceChildren(); } }, 'Đóng')));
       khung.scrollIntoView({ block: 'nearest' });
     }
@@ -1183,7 +1189,34 @@
         ['hanGiao', 'Hạn giao', 'date', cu('hanGiao')],
         ['ngayGiao', 'Ngày giao đủ (trống = chưa giao)', 'date', cu('ngayGiao')],
         ['ghiChu', 'Ghi chú', 'text', cu('ghiChu')]
-      ], function (d) { d.id = o && o.id; return goi('luuDonHang', d); });
+      ].concat(truongFile()), function (d) {
+        var ds = layFile(d);
+        d.id = o && o.id;
+        return goi('luuDonHang', d).then(function (don) { return taiFile(don.id, ds); });
+      });
+    }
+
+    function truongFile() {
+      return Object.keys(LOAI_TL_MUA).map(function (k) { return ['tl_' + k, LOAI_TL_MUA[k] + ' (nếu có)', 'files']; });
+    }
+    /** Tách file đã chọn khỏi dữ liệu biểu mẫu; chặn file quá lớn trước khi lưu đơn. */
+    function layFile(d) {
+      var ds = [];
+      Object.keys(LOAI_TL_MUA).forEach(function (k) {
+        (d['tl_' + k] || []).forEach(function (f) {
+          if (f.size > MAX_FILE && !/^image\//.test(f.type)) throw new Error(f.name + ' quá 20 MB, không tải qua web được.');
+          ds.push({ loai: k, file: f });
+        });
+        delete d['tl_' + k];
+      });
+      return ds;
+    }
+    function formFile(o) {
+      moForm('Thêm tài liệu - đơn ' + o.so, truongFile(), function (d) {
+        var ds = layFile(d);
+        if (!ds.length) throw new Error('Chưa chọn file.');
+        return taiFile(o.id, ds);
+      });
     }
 
     function formChia(o, x) {
@@ -1200,32 +1233,32 @@
       goi(ham, data).then(function () { bao('Đã hủy.'); return tai(); }).catch(baoLoi);
     }
 
-    function taiFile(o, files) {
+    /** Tải lần lượt; trả về thông báo lỗi nếu có. Đơn đã lưu nên không ném lỗi, tránh bấm Lưu lại bị trùng đơn. */
+    function taiFile(donId, ds) {
       var i = 0;
-      (function tiep() {
-        if (i >= files.length) { bao('Đã lưu ' + files.length + ' file.'); tai(); return; }
-        bao('Đang tải lên ' + (i + 1) + '/' + files.length + '...');
-        thuNho(files[i]).then(function (f) {
+      function tiep() {
+        if (i >= ds.length) return Promise.resolve('');
+        bao('Đang tải lên ' + (i + 1) + '/' + ds.length + '...');
+        var x = ds[i];
+        return thuNho(x.file).then(function (f) {
           if (f.size > MAX_FILE) throw new Error(f.name + ' quá 20 MB, không tải qua web được.');
-          return docBase64(f).then(function (b) { return goi('taiFileMua', { donId: o.id, tenFile: f.name, mime: f.type, duLieu: b }); });
-        }).then(function () { i++; tiep(); }).catch(function (err) {
-          bao((i ? 'Đã lưu ' + i + ' file, còn lại chưa lưu. ' : '') + err.message, true);
-          if (i) tai();
-        });
-      })();
+          return docBase64(f).then(function (b) { return goi('taiFileMua', { donId: donId, loai: x.loai, tenFile: f.name, mime: f.type, duLieu: b }); });
+        }).then(function () { i++; return tiep(); });
+      }
+      return tiep().catch(function (err) {
+        return 'Đơn đã lưu, được ' + i + '/' + ds.length + ' file. Thêm file còn lại bằng nút "+ File". ' + err.message;
+      });
     }
 
     function oHoSo(o) {
       var ds = o.file.map(function (f) {
         function mo(xem) { khung.replaceChildren(xemFile); xemFile.replaceChildren(); moFile(f, xemFile, xem); khung.scrollIntoView({ block: 'nearest' }); }
-        return el('div', { className: 'dongFile' }, [tenKemLoai(f.tenFile), el('span', { className: 'nhomNut' }, [
+        return el('div', { className: 'dongFile' }, [el('small', {}, LOAI_TL_MUA[f.loai] || ''), tenKemLoai(f.tenFile), el('span', { className: 'nhomNut' }, [
           loaiXem(f.tenFile) ? el('button', { onclick: function () { mo(true); } }, 'Xem') : '',
           el('button', { onclick: function () { mo(); } }, 'Tải'),
           kq.sua ? el('button', { onclick: function () { xoa('Hủy file "' + f.tenFile + '"?', 'huyFileMua', { id: f.id }); } }, 'Hủy') : ''])]);
       });
-      var chon = el('input', { type: 'file', multiple: true, hidden: true });
-      chon.addEventListener('change', function () { taiFile(o, Array.prototype.slice.call(chon.files)); });
-      if (kq.sua) ds.push(el('button', { className: 'themFile', onclick: function () { chon.click(); } }, '+ File'), chon);
+      if (kq.sua) ds.push(el('button', { className: 'themFile', onclick: function () { formFile(o); } }, '+ File'));
       return el('div', { className: 'oFile' }, ds);
     }
 
