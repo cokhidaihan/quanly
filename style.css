@@ -83,6 +83,7 @@ label input, label select { color: var(--chu); }
 .muc-HA { --mau: var(--cam); --nenMau: var(--camNhat); }
 .muc-TL { --mau: var(--vang); --nenMau: #fbf6dd; }
 .muc-CV { --mau: var(--camDam); --nenMau: #fbe9d6; }
+.muc-TC { --mau: #2e7d52; --nenMau: #e3f2e9; }
 .muc-tre { --mau: var(--do); --nenMau: #fdecea; }
 .muc { margin-top: 20px; padding: 0 16px 8px; background: #fff; border: 1px solid var(--vien); border-radius: 12px;
   box-shadow: 0 2px 10px rgba(20, 60, 90, .06); scroll-margin-top: 12px; }
@@ -156,3 +157,11 @@ img.anh { max-width: 100%; border-radius: 8px; }
   .muc-viec .fileViec > td { padding: 4px 6px 10px; }
   .dsTrang { flex-basis: 72px; padding: 4px; }
 }
+
+.dem:empty { display: none; }
+.the.la { background: linear-gradient(120deg, #1f6b43, #2e9e62); }
+.muc-TC .the b { font-size: 22px; }
+.muc-TC td { vertical-align: top; }
+.oFile { min-width: 160px; }
+.themFile { font-size: 12px; padding: 1px 8px; }
+.cacNut { display: flex; flex-wrap: wrap; gap: 6px; }
