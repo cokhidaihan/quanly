@@ -323,6 +323,88 @@
 
   function loaiXem(tenFile) { return LOAI_XEM[String(tenFile).split('.').pop().toLowerCase()]; }
 
+  // PDF do web tự vẽ bằng PDF.js: nhiều trình duyệt, điện thoại không hiện PDF trong khung.
+  var PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+  var thuVienPdf = null;
+
+  function napPdfJs() {
+    if (!thuVienPdf) {
+      thuVienPdf = import(PDFJS + 'legacy/build/pdf.min.mjs').then(function (lib) {
+        lib.GlobalWorkerOptions.workerSrc = PDFJS + 'legacy/build/pdf.worker.min.mjs';
+        return lib;
+      }).catch(function (err) { thuVienPdf = null; throw err; });
+    }
+    return thuVienPdf;
+  }
+
+  /** Vẽ PDF vào khung cuộn; trang nào cuộn tới mới vẽ. Trả về phần tử gồm nút thu phóng và khung. */
+  function xemPdf(mang) {
+    var hop = el('div', { className: 'xemPdf' }, el('p', {}, 'Đang mở PDF...'));
+    var tiLe = 1, quanSat = null, tep = null, trangDau = null;
+
+    function veTrang(o) {
+      tep.getPage(Number(o.dataset.so)).then(function (trang) {
+        var goc = trang.getViewport({ scale: 1 });
+        var vp = trang.getViewport({ scale: o.clientWidth / goc.width });
+        // Giới hạn số điểm ảnh để bản vẽ khổ lớn không làm treo điện thoại.
+        var net = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(16e6 / (vp.width * vp.height)));
+        var c = el('canvas', { width: Math.floor(vp.width * net), height: Math.floor(vp.height * net) });
+        o.style.aspectRatio = goc.width + ' / ' + goc.height;
+        o.replaceChildren(c);
+        return trang.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: [net, 0, 0, net, 0, 0] }).promise;
+      }).catch(function () { o.textContent = 'Không vẽ được trang ' + o.dataset.so + '.'; });
+    }
+
+    function veLai() {
+      if (!tep) return;
+      if (quanSat) quanSat.disconnect();
+      var viTri = hop.scrollTop / hop.scrollHeight || 0; // giữ chỗ đang đọc khi thu phóng
+      quanSat = new IntersectionObserver(function (ds) {
+        ds.forEach(function (d) {
+          if (!d.isIntersecting) return;
+          quanSat.unobserve(d.target);
+          veTrang(d.target);
+        });
+      }, { root: hop, rootMargin: '600px' });
+      var cac = [];
+      for (var i = 1; i <= tep.numPages; i++) {
+        var o = el('div', { className: 'trang' });
+        o.dataset.so = i;
+        o.style.width = tiLe * 100 + '%';
+        o.style.aspectRatio = trangDau.width + ' / ' + trangDau.height;
+        cac.push(o);
+      }
+      hop.replaceChildren.apply(hop, cac);
+      hop.scrollTop = viTri * hop.scrollHeight;
+      cac.forEach(function (o) { quanSat.observe(o); });
+    }
+
+    function thuPhong(he) {
+      tiLe = Math.min(4, Math.max(0.5, tiLe * he));
+      veLai();
+    }
+
+    napPdfJs().then(function (lib) {
+      return lib.getDocument({
+        data: mang, isEvalSupported: false,
+        cMapUrl: PDFJS + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS + 'standard_fonts/'
+      }).promise;
+    }).then(function (t) {
+      tep = t;
+      return t.getPage(1);
+    }).then(function (trang) {
+      trangDau = trang.getViewport({ scale: 1 });
+      veLai();
+    }).catch(function () {
+      hop.replaceChildren(el('p', {}, 'Không mở được PDF trên web. Anh/chị bấm "Lưu về máy" để xem.'));
+    });
+
+    return el('div', {}, [el('p', {}, [
+      el('button', { onclick: function () { thuPhong(1 / 1.3); } }, 'Thu nhỏ'), ' ',
+      el('button', { onclick: function () { thuPhong(1.3); } }, 'Phóng to')
+    ]), hop]);
+  }
+
   function moFile(h, khung, xem) {
     bao('Đang tải file...');
     goi('taiXuong', { id: h.id }).then(function (f) {
@@ -348,14 +430,7 @@
         onclick: function () { khung.replaceChildren(); URL.revokeObjectURL(url); urlDangXem = null; }
       }, 'Đóng');
       var thanh = [dong, ' ', luu];
-      var noiDung;
-      if (mime === 'application/pdf') {
-        // Trình duyệt điện thoại thường không hiện PDF trong khung, nên có thêm liên kết mở tab mới.
-        thanh.push(' · ', el('a', { href: url, target: '_blank', rel: 'noopener' }, 'Mở trong tab mới'));
-        noiDung = el('iframe', { src: url, title: h.ten, className: 'xemPdf' });
-      } else {
-        noiDung = el('img', { src: url, alt: h.ten, className: 'anh' });
-      }
+      var noiDung = mime === 'application/pdf' ? xemPdf(mang) : el('img', { src: url, alt: h.ten, className: 'anh' });
       khung.replaceChildren(el('h2', {}, h.ten), el('p', {}, thanh), noiDung);
       khung.scrollIntoView();
     }).catch(baoLoi);
