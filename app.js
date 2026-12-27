@@ -341,6 +341,55 @@
   function xemPdf(mang) {
     var hop = el('div', { className: 'xemPdf' }, el('p', {}, 'Đang mở PDF...'));
     var tiLe = 1, quanSat = null, tep = null, trangDau = null;
+    var cot = el('div', { className: 'dsTrang', hidden: true });
+    var soTrang = el('span');
+    var dangO = 0;
+
+    /** Đánh dấu trang đang đọc ở cột thu nhỏ. */
+    function danhDau() {
+      var moc = hop.getBoundingClientRect().top + hop.clientHeight / 3;
+      var so = 1;
+      Array.prototype.forEach.call(hop.children, function (o, i) {
+        if (o.getBoundingClientRect().top <= moc) so = i + 1;
+      });
+      if (hop.scrollTop > 0 && hop.scrollTop + hop.clientHeight >= hop.scrollHeight - 2) so = tep.numPages;
+      soTrang.textContent = 'Trang ' + so + ' / ' + tep.numPages;
+      if (so === dangO) return;
+      if (dangO) cot.children[dangO - 1].classList.remove('dang');
+      dangO = so;
+      var nut = cot.children[so - 1];
+      nut.classList.add('dang');
+      var tren = nut.offsetTop, duoi = tren + nut.offsetHeight;
+      if (tren < cot.scrollTop) cot.scrollTop = tren - 8;
+      else if (duoi > cot.scrollTop + cot.clientHeight) cot.scrollTop = duoi - cot.clientHeight + 8;
+    }
+
+    function denTrang(so) {
+      hop.scrollTop += hop.children[so - 1].getBoundingClientRect().top - hop.getBoundingClientRect().top - 8;
+    }
+
+    function dungCot() {
+      var quanSatCot = new IntersectionObserver(function (ds) {
+        ds.forEach(function (d) {
+          if (!d.isIntersecting) return;
+          quanSatCot.unobserve(d.target);
+          veTrang(d.target);
+        });
+      }, { root: cot, rootMargin: '300px' });
+      var cac = [], anh = [];
+      for (var i = 1; i <= tep.numPages; i++) {
+        var o = el('div', { className: 'anhNho' });
+        o.dataset.so = i;
+        o.style.aspectRatio = trangDau.width + ' / ' + trangDau.height;
+        anh.push(o);
+        cac.push(el('button', { type: 'button', title: 'Trang ' + i, onclick: denTrang.bind(null, i) }, [o, String(i)]));
+      }
+      cot.replaceChildren.apply(cot, cac);
+      cot.hidden = tep.numPages < 2;
+      anh.forEach(function (o) { quanSatCot.observe(o); });
+    }
+
+    hop.addEventListener('scroll', function () { if (tep && dangO) danhDau(); });
 
     function veTrang(o) {
       tep.getPage(Number(o.dataset.so)).then(function (trang) {
@@ -394,15 +443,17 @@
       return t.getPage(1);
     }).then(function (trang) {
       trangDau = trang.getViewport({ scale: 1 });
+      dungCot();
       veLai();
+      danhDau();
     }).catch(function () {
       hop.replaceChildren(el('p', {}, 'Không mở được PDF trên web. Anh/chị bấm "Lưu về máy" để xem.'));
     });
 
     return el('div', {}, [el('p', {}, [
       el('button', { onclick: function () { thuPhong(1 / 1.3); } }, 'Thu nhỏ'), ' ',
-      el('button', { onclick: function () { thuPhong(1.3); } }, 'Phóng to')
-    ]), hop]);
+      el('button', { onclick: function () { thuPhong(1.3); } }, 'Phóng to'), ' ', soTrang
+    ]), el('div', { className: 'khungPdf' }, [cot, hop])]);
   }
 
   function moFile(h, khung, xem) {
