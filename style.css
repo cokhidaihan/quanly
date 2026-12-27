@@ -175,7 +175,7 @@ img.anh { max-width: 100%; border-radius: 8px; }
 .muc-TC td { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .muc-TC td small, td small { display: block; color: #778; white-space: normal; }
 /* Bảng tài chính nhiều cột: dùng trang rộng hơn, chữ gọn, tiêu đề được xuống dòng. */
-main:has(.muc-TC:not(.thuGon)), main:has(.bangTC) { max-width: 1480px; }
+main:has(.muc-TC:not(.thuGon)), main:has(.muc-Mua:not(.thuGon)), main:has(.bangTC) { max-width: 1480px; }
 .muc-TC th, .muc-TC td, .bangTC th, .bangTC td { padding: 6px 7px; font-size: 13px; }
 .muc-TC th, .bangTC th { white-space: normal; vertical-align: bottom; }
 .muc-TC .nhomNut { flex-direction: column; gap: 3px; }
@@ -183,3 +183,13 @@ main:has(.muc-TC:not(.thuGon)), main:has(.bangTC) { max-width: 1480px; }
 .muc-TC .oFile { min-width: 130px; }
 .bangTC td { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bangTC td:first-child { white-space: normal; min-width: 150px; }
+.muc-Mua { --mau: #6a4c93; --nenMau: #eee8f6; }
+.muc-Mua small, .bangMua small { display: block; color: #778; }
+.xong { color: #2e7d52; font-weight: 600; }
+.bangMua td { vertical-align: top; }
+.bangMua td:first-child { min-width: 90px; }
+.bangMua td:nth-child(2), .bangMua td:nth-child(3) { white-space: normal; min-width: 130px; }
+.dongChia { display: flex; align-items: center; gap: 4px; margin-bottom: 3px; }
+.dongChia button { font-size: 11px; padding: 0 6px; }
+.nhomNut.doc { flex-direction: column; gap: 3px; }
+.bangMua .tenFile { max-width: 140px; }
