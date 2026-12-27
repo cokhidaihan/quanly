@@ -51,7 +51,7 @@
   function tenKemLoai(tenFile) {
     var duoi = (String(tenFile).match(/\.([A-Za-z0-9]{1,5})$/) || ['', 'file'])[1].toLowerCase();
     var nhom = /^pdf$/.test(duoi) ? 'pdf' : /^(xls|xlsx|xlsm|csv)$/.test(duoi) ? 'excel' : /^docx?$/.test(duoi) ? 'word'
-      : /^(dwg|dxf)$/.test(duoi) ? 'cad' : /^(jpe?g|png|gif|webp|bmp)$/.test(duoi) ? 'anhf' : 'khac';
+      : /^(dwg|dxf)$/.test(duoi) ? 'cad' : /^(zip|rar|7z)$/.test(duoi) ? 'nen' : /^(jpe?g|png|gif|webp|bmp)$/.test(duoi) ? 'anhf' : 'khac';
     return el('span', { className: 'tenFile' }, [el('em', { className: 'loai ' + nhom }, duoi.toUpperCase()), el('span', {}, tenFile)]);
   }
 
@@ -148,7 +148,7 @@
       onsubmit: function (ev) {
         ev.preventDefault();
         var d = {};
-        Object.keys(o).forEach(function (k) { d[k] = o[k].value; });
+        Object.keys(o).forEach(function (k) { d[k] = o[k].type === 'file' ? o[k].files[0] : o[k].value; });
         nut.disabled = true;
         bao('Đang lưu...');
         khiLuu(d).catch(function (err) { nut.disabled = false; baoLoi(err); });
@@ -334,10 +334,11 @@
     CTR: 'Cầu trục, cổng trục, palăng', KCT: 'Kết cấu thép khác', CHG: 'Chung cả dự án' };
   var LOAI_HS = { BV: 'Bản vẽ', TM: 'Thuyết minh tính toán', BOM: 'Bảng kê vật tư', QT: 'Quy trình', BPTC: 'Biện pháp thi công',
     CL: 'Chứng chỉ vật liệu', KT: 'Kết quả kiểm tra', NT: 'Nghiệm thu kỹ thuật', HC: 'Hoàn công', VH: 'Vận hành, bảo trì' };
-  var NHOM = { HS: 'Hồ sơ kỹ thuật', HA: 'Hình ảnh', TL: 'Tài liệu đính kèm' };
+  var NHOM = { HS: 'Hồ sơ kỹ thuật', HA: 'Hình ảnh', TL: 'Tài liệu đính kèm', CV: 'Công văn đến - đi' };
+  var LOAI_CV = { CVDEN: 'Công văn đến', CVDI: 'Công văn đi' };
   var MAX_FILE = 20 * 1024 * 1024;
 
-  function nhomCua(loai) { return ['HA', 'TL', 'GV', 'KQ'].indexOf(loai) >= 0 ? loai : 'HS'; }
+  function nhomCua(loai) { return LOAI_CV[loai] ? 'CV' : ['HA', 'TL', 'GV', 'KQ'].indexOf(loai) >= 0 ? loai : 'HS'; }
 
   function docBase64(blob) {
     return new Promise(function (xong, hong) {
@@ -581,7 +582,7 @@
         })));
         var oDrive = fileDrive && el('select', {}, fileDrive.map(function (f) { return el('option', { value: f.fileId }, f.ten); }));
         var nut = el('button', { className: 'chinh', type: 'submit' }, 'Lưu');
-        var o = [el('label', {}, [oDrive ? 'File trên Drive' : 'File (tối đa 20 MB)', oDrive || oFile])];
+        var o = [el('label', {}, [oDrive ? 'File trên Drive' : nhom === 'HA' ? 'File (tối đa 20 MB)' : 'File (tối đa 20 MB: PDF, Word, Excel, DWG, ZIP, RAR...)', oDrive || oFile])];
         if (!goc) {
           if (nhom === 'HS') o.push(el('label', {}, ['Loại', oLoai]));
           o.push(el('label', {}, ['Hạng mục', oHM]));
@@ -627,12 +628,12 @@
       function nutCua(nhom, h, muc) {
         var cac = [el('button', { onclick: function () { muc.appendChild(xemFile); xemFile.replaceChildren(); moFile(h, xemFile); } }, 'Tải')];
         if (loaiXem(h.tenFile)) cac.unshift(el('button', { onclick: function () { muc.appendChild(xemFile); xemFile.replaceChildren(); moFile(h, xemFile, true); } }, 'Xem'), ' ');
-        var sua = suaHS || (h.loai === 'HA' && q.quyenDA === 'sua');
+        var sua = nhom === 'CV' ? q.congVan : suaHS || (h.loai === 'HA' && q.quyenDA === 'sua');
         if (sua && h.trangThai !== 'huy') {
           if (h.trangThai === 'nhap') {
             cac.push(' ', el('button', { onclick: function () { doiTT(h, 'phat_hanh', 'Phát hành ' + h.maHoSo + ' R' + h.rev + '?'); } }, 'Phát hành'));
           }
-          cac.push(' ', el('button', { onclick: function () { muc.appendChild(khung); formSua(h); } }, 'Sửa'));
+          cac.push(' ', el('button', { onclick: function () { muc.appendChild(khung); (nhom === 'CV' ? formCV : formSua)(h); } }, 'Sửa'));
           if (h.maHoSo) cac.push(' ', el('button', { onclick: function () { muc.appendChild(khung); form(nhom, h); } }, 'Rev mới'));
           cac.push(' ', el('button', { onclick: function () { doiTT(h, 'huy', 'Hủy "' + h.ten + '"?'); } }, 'Hủy'));
         }
@@ -644,6 +645,7 @@
       // Không có quyền hồ sơ thì máy chủ không trả hồ sơ, đính kèm nên không hiện hai mục đó.
       hop.dangMo = hop.dangMo || {};
       var cacMuc = Object.keys(NHOM).filter(function (nhom) {
+        if (nhom === 'CV') return q.congVan || q.quyenDA !== 'khong';
         return nhom === 'HA' ? q.quyenDA !== 'khong' || suaHS : q.quyenHS !== 'khong';
       }).map(function (nhom) {
         var khungBang = el('div');
@@ -651,9 +653,17 @@
         function veBang() {
           var k = oTim.value.trim().toLowerCase();
           var ds = kq.hoSo.filter(function (h) {
-            return nhomCua(h.loai) === nhom && [h.maHoSo, h.ten, h.ghiChu, HANG_MUC[h.hangMuc], LOAI_HS[h.loai]]
+            return nhomCua(h.loai) === nhom && [h.maHoSo, h.soVB, h.noiGN, LOAI_CV[h.loai], h.ten, h.ghiChu, nhom === 'CV' ? '' : HANG_MUC[h.hangMuc], LOAI_HS[h.loai]]
               .join(' ').toLowerCase().indexOf(k) >= 0;
           }).reverse();
+          if (nhom === 'CV') {
+            ds.sort(function (a, b) { return String(b.ngayVB).localeCompare(String(a.ngayVB)); });
+            khungBang.replaceChildren(bang(['Loại', 'Số / ký hiệu', 'Ngày', 'Nơi gửi / nhận', 'Trích yếu', 'Người nhập', ''], ds.map(function (h) {
+              return [el('span', { className: 'chip ' + h.loai }, h.loai === 'CVDEN' ? 'Đến' : 'Đi'), el('strong', {}, h.soVB), ngayVN(h.ngayVB), h.noiGN,
+                el('div', {}, [el('div', {}, h.ten), tenKemLoai(h.tenFile), h.ghiChu ? el('div', {}, h.ghiChu) : '']), h.tenNguoiTai, nutCua(nhom, h, muc)];
+            })));
+            return;
+          }
           var cot = nhom === 'HS' ? ['Mã hồ sơ', 'Rev', 'Tên', 'Loại', 'Trạng thái', 'Ngày', 'Người tải', '']
             : ['Tên', 'Hạng mục', 'Gắn với', 'Ghi chú', 'Ngày', 'Người tải', ''];
           khungBang.replaceChildren(bang(cot, ds.map(function (h) {
@@ -666,10 +676,12 @@
         veBang();
 
         var duoi = [];
-        if (suaHS || (nhom === 'HA' && q.quyenDA === 'sua')) {
+        if (nhom === 'CV') {
+          if (q.congVan) duoi.push(el('button', { onclick: function () { muc.appendChild(khung); formCV(); } }, 'Thêm công văn'));
+        } else if (suaHS || (nhom === 'HA' && q.quyenDA === 'sua')) {
           duoi.push(el('button', { onclick: function () { muc.appendChild(khung); form(nhom); } }, 'Thêm ' + NHOM[nhom].toLowerCase()), ' ');
         }
-        if (suaHS) {
+        if (suaHS && nhom !== 'CV') {
           duoi.push(el('button', {
             onclick: function () {
               bao('Đang đọc thư mục Drive...');
@@ -731,6 +743,34 @@
           moi.id = h.id;
           if (daPhatHanh) moi.ten = h.ten;
           return goi('suaHoSo', moi).then(function () { bao('Đã lưu.'); veHoSo(maDA, hop, oTim.value); });
+        }), el('p', {}, el('button', { onclick: function () { khung.replaceChildren(); } }, 'Đóng')));
+        khung.scrollIntoView({ block: 'nearest' });
+      }
+
+      /** Thêm (h trống) hoặc sửa một công văn. */
+      function formCV(h) {
+        var truong = [
+          ['loai', 'Loại', Object.keys(LOAI_CV).map(function (k) { return [k, LOAI_CV[k]]; }), h && h.loai],
+          ['soVB', 'Số / ký hiệu', 'text', h && h.soVB],
+          ['ngayVB', 'Ngày công văn', 'date', h && h.ngayVB],
+          ['noiGN', 'Nơi gửi (đến) / nơi nhận (đi)', 'text', h && h.noiGN],
+          ['ten', 'Trích yếu', 'text', h && h.ten],
+          ['ghiChu', 'Ghi chú', 'text', h && h.ghiChu]
+        ];
+        if (!h) truong.push(['file', 'File (tối đa 20 MB: PDF, Word, ảnh, ZIP, RAR...)', 'file']);
+        khung.replaceChildren(el('h2', {}, h ? 'Sửa công văn ' + h.soVB : 'Thêm công văn'), bieuMau(truong, function (moi) {
+          var xong = function () { bao('Đã lưu công văn.'); veHoSo(maDA, hop, oTim.value); };
+          if (h) { moi.id = h.id; return goi('suaHoSo', moi).then(xong); }
+          var file = moi.file;
+          delete moi.file;
+          if (!file) return Promise.reject(new Error('Chưa chọn file công văn.'));
+          return thuNho(file).then(function (f) {
+            if (f.size > MAX_FILE) throw new Error(f.name + ' quá 20 MB, không tải qua web được.');
+            return docBase64(f).then(function (b) {
+              Object.assign(moi, { maDA: maDA, hangMuc: 'CHG', tenFile: f.name, mime: f.type, duLieu: b });
+              return goi('taiLen', moi).then(xong);
+            });
+          });
         }), el('p', {}, el('button', { onclick: function () { khung.replaceChildren(); } }, 'Đóng')));
         khung.scrollIntoView({ block: 'nearest' });
       }

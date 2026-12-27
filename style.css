@@ -82,6 +82,7 @@ label input, label select { color: var(--chu); }
 .muc-HS { --mau: var(--xanhDam); --nenMau: #e3edf4; }
 .muc-HA { --mau: var(--cam); --nenMau: var(--camNhat); }
 .muc-TL { --mau: var(--vang); --nenMau: #fbf6dd; }
+.muc-CV { --mau: var(--camDam); --nenMau: #fbe9d6; }
 .muc-tre { --mau: var(--do); --nenMau: #fdecea; }
 .muc { margin-top: 20px; padding: 0 16px 8px; background: #fff; border: 1px solid var(--vien); border-radius: 12px;
   box-shadow: 0 2px 10px rgba(20, 60, 90, .06); scroll-margin-top: 12px; }
@@ -121,6 +122,9 @@ label input, label select { color: var(--chu); }
 .tenFile > span { overflow-wrap: anywhere; }
 .loai { flex: none; min-width: 38px; padding: 0 5px; border-radius: 4px; font: 700 10px/18px "Segoe UI", sans-serif; text-align: center; color: #fff; background: #7b8a97; }
 .loai.pdf { background: #d0453a; } .loai.excel { background: #1e7b45; } .loai.word { background: #2a5fb0; }
+.loai.nen { background: #8a6d1f; }
+.chip.CVDEN { background: var(--xanhNhat); color: var(--xanhDam); }
+.chip.CVDI { background: var(--camNhat); color: #a35a10; }
 .loai.cad { background: var(--camDam); } .loai.anhf { background: #7a52b3; }
 
 img.anh { max-width: 100%; border-radius: 8px; }
