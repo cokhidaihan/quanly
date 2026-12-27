@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Đại Hãn - Quản lý nội bộ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <strong>ĐẠI HÃN · Quản lý nội bộ</strong>
+    <nav id="menu"></nav>
+    <div id="nguoi"></div>
+  </header>
+  <main>
+    <p id="thongBao" role="status" hidden></p>
+    <section id="dangNhap">
+      <h1>Đăng nhập</h1>
+      <p>Dùng Gmail đã được quản trị cấp quyền.</p>
+      <div id="nutGoogle"></div>
+    </section>
+    <section id="noiDung" hidden></section>
+  </main>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async onload="khoiDong()"></script>
+</body>
+</html>

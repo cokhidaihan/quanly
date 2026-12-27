@@ -1,0 +1,23 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; color: #1c2430; background: #f4f6f9; }
+header { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 10px 20px; background: #14385c; color: #fff; }
+nav { display: flex; gap: 6px; flex: 1; }
+#nguoi { display: flex; gap: 10px; align-items: center; }
+main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+h1 { font-size: 20px; margin: 0 0 12px; }
+h2 { font-size: 16px; margin: 24px 0 8px; }
+[hidden] { display: none !important; }
+button, input, select { font: inherit; padding: 6px 10px; border: 1px solid #b9c2ce; border-radius: 4px; background: #fff; color: inherit; }
+button { cursor: pointer; }
+button.chinh { background: #14385c; border-color: #14385c; color: #fff; }
+nav button { background: transparent; color: #fff; border-color: transparent; }
+nav button.dangChon { background: #fff; color: #14385c; }
+#nguoi button { color: #14385c; }
+.khung { overflow-x: auto; background: #fff; border: 1px solid #dde3ea; border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e6ebf1; white-space: nowrap; }
+th { background: #eef2f7; font-weight: 600; }
+form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; background: #fff; border: 1px solid #dde3ea; border-radius: 6px; padding: 12px; }
+label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+#thongBao { padding: 10px 14px; border-radius: 4px; background: #e7f0fb; }
+#thongBao.loi { background: #fdecea; color: #8a1c12; }
