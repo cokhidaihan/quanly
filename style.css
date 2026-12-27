@@ -35,3 +35,5 @@ img.anh { max-width: 100%; border-radius: 6px; }
 .anhNho { width: 100%; margin-bottom: 2px; background: #fff; box-shadow: 0 0 0 1px #c5cdd8; }
 .xemPdf canvas, .anhNho canvas { display: block; width: 100%; height: 100%; }
 @media (max-width: 600px) { .dsTrang { flex-basis: 72px; padding: 4px; } }
+.muc { margin-top: 24px; }
+#thongBao { position: sticky; top: 8px; z-index: 5; }
