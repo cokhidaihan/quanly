@@ -258,20 +258,32 @@
 
       var cot = ['Nội dung', 'Người làm', 'Hạn', 'Hoàn thành', 'Ghi chú'];
       if (duocSua) cot.push('');
+      var bangViec = bang(cot, kq.viec.map(function (v) {
+        var h = [v.noiDung, v.tenNguoiLam, oHan(v), v.phanTram + '%', v.ghiChu];
+        if (duocSua) h.push(el('button', { onclick: function () { form(v); } }, 'Cập nhật'));
+        return h;
+      }));
+      // Dưới mỗi công việc có một dòng con chứa file, veHoSo điền nội dung.
+      var oViec = {};
+      var dongViec = bangViec.querySelectorAll('tbody tr');
+      kq.viec.forEach(function (v, i) {
+        var o = el('td', { colSpan: cot.length });
+        oViec[v.id] = o;
+        dongViec[i].after(el('tr', { className: 'fileViec' }, o));
+      });
+      hopHoSo.oViec = oViec;
+      hopHoSo.xemViec = el('div');
       var cac = [
         el('h1', {}, da.maDA + ' - ' + da.ten),
         el('p', {}, [da.khachHang, NHAN[da.trangThai], da.ngayBatDau && 'bắt đầu ' + ngayVN(da.ngayBatDau), da.han && 'hạn ' + ngayVN(da.han)]
           .filter(Boolean).join(' · ')),
-        bang(cot, kq.viec.map(function (v) {
-          var h = [v.noiDung, v.tenNguoiLam, oHan(v), v.phanTram + '%', v.ghiChu];
-          if (duocSua) h.push(el('button', { onclick: function () { form(v); } }, 'Cập nhật'));
-          return h;
-        })),
+        bangViec,
         el('p', {}, [
           duocSua ? el('button', { onclick: function () { form(); } }, 'Thêm công việc') : '', ' ',
           el('button', { onclick: function () { bao(''); manDuAn(); } }, 'Danh sách dự án')
         ]),
         khung,
+        hopHoSo.xemViec,
         hopHoSo
       ];
       ve(cac);
@@ -288,7 +300,7 @@
   var NHOM = { HS: 'Hồ sơ kỹ thuật', HA: 'Hình ảnh', TL: 'Tài liệu đính kèm' };
   var MAX_FILE = 20 * 1024 * 1024;
 
-  function nhomCua(loai) { return loai === 'HA' || loai === 'TL' ? loai : 'HS'; }
+  function nhomCua(loai) { return ['HA', 'TL', 'GV', 'KQ'].indexOf(loai) >= 0 ? loai : 'HS'; }
 
   function docBase64(blob) {
     return new Promise(function (xong, hong) {
@@ -636,6 +648,54 @@
       });
 
       hop.replaceChildren.apply(hop, [el('p', {}, oTim)].concat(cacMuc));
+
+      /* ----- File dưới từng công việc ----- */
+
+      function taiFileViec(idViec, loai, files) {
+        var i = 0;
+        (function tiep() {
+          if (i >= files.length) { bao('Đã lưu ' + files.length + ' file.'); veHoSo(maDA, hop, oTim.value); return; }
+          bao('Đang tải lên ' + (i + 1) + '/' + files.length + '...');
+          thuNho(files[i]).then(function (f) {
+            if (f.size > MAX_FILE) throw new Error(f.name + ' quá 20 MB, không tải qua web được.');
+            return docBase64(f).then(function (b) {
+              return goi('taiLen', { maDA: maDA, loai: loai, hangMuc: 'CHG', ten: f.name, lienKet: idViec, tenFile: f.name, mime: f.type, duLieu: b });
+            });
+          }).then(function () { i++; tiep(); }).catch(function (err) {
+            bao((i ? 'Đã lưu ' + i + ' file, còn lại chưa lưu. ' : '') + err.message, true);
+            if (i) veHoSo(maDA, hop, oTim.value);
+          });
+        })();
+      }
+
+      function mo(h, xem) {
+        hop.xemViec.appendChild(xemFile);
+        xemFile.replaceChildren();
+        moFile(h, xemFile, xem);
+      }
+
+      function nhomFile(idViec, loai, nhan, nhanNut) {
+        var dong = kq.hoSo.filter(function (h) { return h.loai === loai && h.lienKet === idViec; }).map(function (h) {
+          var cac = [el('span', {}, h.tenFile), el('small', {}, h.tenNguoiTai + ', ' + ngayVN(h.ngayTai))];
+          if (loaiXem(h.tenFile)) cac.push(el('button', { onclick: function () { mo(h, true); } }, 'Xem'));
+          cac.push(el('button', { onclick: function () { mo(h); } }, 'Tải'));
+          if (q.quyenDA === 'sua') cac.push(el('button', { onclick: function () { doiTT(h, 'huy', 'Hủy "' + h.tenFile + '"?'); } }, 'Hủy'));
+          return el('div', { className: 'dongFile' }, cac);
+        });
+        var dau = [el('strong', {}, nhan + (dong.length ? ' (' + dong.length + ')' : ''))];
+        if (q.quyenDA === 'sua') {
+          var oFile = el('input', { type: 'file', multiple: true, hidden: true });
+          oFile.addEventListener('change', function () { taiFileViec(idViec, loai, Array.prototype.slice.call(oFile.files)); });
+          dau.push(el('button', { onclick: function () { oFile.click(); } }, nhanNut), oFile);
+        }
+        return el('div', {}, [el('div', { className: 'dongFile' }, dau)].concat(dong));
+      }
+
+      Object.keys(hop.oViec || {}).forEach(function (id) {
+        hop.oViec[id].replaceChildren(
+          nhomFile(id, 'GV', 'Tài liệu liên quan', 'Thêm tài liệu'),
+          nhomFile(id, 'KQ', 'File kết quả', 'Tải kết quả lên'));
+      });
     }).catch(baoLoi);
   }
 

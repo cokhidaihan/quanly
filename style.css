@@ -37,3 +37,7 @@ img.anh { max-width: 100%; border-radius: 6px; }
 @media (max-width: 600px) { .dsTrang { flex-basis: 72px; padding: 4px; } }
 .muc { margin-top: 24px; }
 #thongBao { position: sticky; top: 8px; z-index: 5; }
+.fileViec td { background: #f8fafc; padding-left: 28px; }
+.dongFile { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0; }
+.dongFile button { font-size: 13px; padding: 2px 8px; }
+.dongFile small { color: #6b7785; }
