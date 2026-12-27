@@ -28,7 +28,31 @@
     [].concat(con === undefined ? [] : con).forEach(function (c) {
       e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
     });
+    // Màu nút theo việc nút làm.
+    if (tag === 'button' && !e.className) {
+      var chu = e.textContent;
+      if (/^(Thêm|Tải kết quả)/.test(chu)) e.className = 'them';
+      else if (/^Hủy/.test(chu)) e.className = 'nguy';
+      else if (chu === 'Xem') e.className = 'xem';
+    }
     return e;
+  }
+
+  function chip(ma) { return el('span', { className: 'chip tt-' + ma }, NHAN[ma] || ma || ''); }
+
+  function tienDo(pt) {
+    if (pt === null || pt === undefined || pt === '') return '';
+    var thanh = el('i');
+    thanh.style.width = Math.max(0, Math.min(100, Number(pt) || 0)) + '%';
+    return el('span', { className: 'tienDo' + (Number(pt) >= 100 ? ' xong' : '') }, [el('span', {}, thanh), el('b', {}, pt + '%')]);
+  }
+
+  /** Tên file kèm nhãn loại (PDF, XLSX, DWG...). */
+  function tenKemLoai(tenFile) {
+    var duoi = (String(tenFile).match(/\.([A-Za-z0-9]{1,5})$/) || ['', 'file'])[1].toLowerCase();
+    var nhom = /^pdf$/.test(duoi) ? 'pdf' : /^(xls|xlsx|xlsm|csv)$/.test(duoi) ? 'excel' : /^docx?$/.test(duoi) ? 'word'
+      : /^(dwg|dxf)$/.test(duoi) ? 'cad' : /^(jpe?g|png|gif|webp|bmp)$/.test(duoi) ? 'anhf' : 'khac';
+    return el('span', { className: 'tenFile' }, [el('em', { className: 'loai ' + nhom }, duoi.toUpperCase()), el('span', {}, tenFile)]);
   }
 
   function bao(noiDung, laLoi) {
@@ -150,8 +174,8 @@
       var dong = ds.map(function (d) {
         var ten = d.quyen.quyenDA === 'khong' ? d.ten
           : el('button', { className: 'lienKet', onclick: function () { manCongViec(d.maDA); } }, d.ten);
-        var h = [d.maDA, ten, d.khachHang, NHAN[d.trangThai] || d.trangThai, ngayVN(d.han),
-          d.tienDo === null || d.tienDo === undefined ? '' : d.tienDo + '%',
+        var h = [d.maDA, ten, d.khachHang, chip(d.trangThai), ngayVN(d.han),
+          tienDo(d.tienDo),
           d.treHan ? el('span', { className: 'tre' }, String(d.treHan)) : '',
           NHAN[d.quyen.quyenDA], NHAN[d.quyen.quyenHS], NHAN[d.quyen.quyenTC],
           d.quyen.quyenDA === 'khong' && d.quyen.quyenHS === 'khong' ? ''
@@ -200,13 +224,19 @@
       function bangViec(viec) {
         return bang(['Dự án', 'Công việc', 'Người làm', 'Hạn', 'Hoàn thành'], viec.map(function (v) {
           return [el('button', { className: 'lienKet', onclick: function () { manCongViec(v.maDA); } }, v.maDA + ' - ' + v.tenDA),
-            v.noiDung, v.tenNguoiLam, oHan(v), v.phanTram + '%'];
+            v.noiDung, v.tenNguoiLam, oHan(v), tienDo(v.phanTram)];
         }));
+      }
+      var cuaToi = ds.filter(function (v) { return v.cuaToi; });
+      var tre = ds.filter(function (v) { return v.treHan; });
+      function the(so, nhan, lop) { return el('div', { className: 'the ' + lop }, [el('b', {}, String(so)), el('span', {}, nhan)]); }
+      function mucViec(ten, viec, lop) {
+        return el('section', { className: 'muc ' + lop }, [el('h2', {}, [ten, el('span', { className: 'dem' }, String(viec.length))]), bangViec(viec)]);
       }
       ve([
         el('h1', {}, 'Tổng quan'),
-        el('h2', {}, 'Việc của tôi'), bangViec(ds.filter(function (v) { return v.cuaToi; })),
-        el('h2', {}, 'Việc trễ hạn'), bangViec(ds.filter(function (v) { return v.treHan; }))
+        el('div', { className: 'cacThe' }, [the(cuaToi.length, 'Việc của tôi', 'xanh'), the(tre.length, 'Việc trễ hạn', 'cam')]),
+        mucViec('Việc của tôi', cuaToi, 'muc-viec'), mucViec('Việc trễ hạn', tre, 'muc-tre')
       ]);
     }).catch(baoLoi);
   }
@@ -259,7 +289,7 @@
       var cot = ['Nội dung', 'Người làm', 'Hạn', 'Hoàn thành', 'Ghi chú'];
       if (duocSua) cot.push('');
       var bangViec = bang(cot, kq.viec.map(function (v) {
-        var h = [v.noiDung, v.tenNguoiLam, oHan(v), v.phanTram + '%', v.ghiChu];
+        var h = [el('strong', {}, v.noiDung), v.tenNguoiLam, oHan(v), tienDo(v.phanTram), v.ghiChu];
         if (duocSua) h.push(el('button', { onclick: function () { form(v); } }, 'Cập nhật'));
         return h;
       }));
@@ -273,17 +303,24 @@
       });
       hopHoSo.oViec = oViec;
       hopHoSo.xemViec = el('div');
-      var cac = [
-        el('h1', {}, da.maDA + ' - ' + da.ten),
-        el('p', {}, [da.khachHang, NHAN[da.trangThai], da.ngayBatDau && 'bắt đầu ' + ngayVN(da.ngayBatDau), da.han && 'hạn ' + ngayVN(da.han)]
-          .filter(Boolean).join(' · ')),
+      var mucViec = el('section', { className: 'muc muc-viec' }, [
+        el('h2', {}, ['Công việc', el('span', { className: 'dem' }, String(kq.viec.length))]),
         bangViec,
-        el('p', {}, [
-          duocSua ? el('button', { onclick: function () { form(); } }, 'Thêm công việc') : '', ' ',
-          el('button', { onclick: function () { bao(''); manDuAn(); } }, 'Danh sách dự án')
-        ]),
+        el('p', {}, duocSua ? el('button', { onclick: function () { form(); } }, 'Thêm công việc') : ''),
         khung,
-        hopHoSo.xemViec,
+        hopHoSo.xemViec
+      ]);
+      hopHoSo.nav = el('nav', { className: 'dieuHuong' });
+      hopHoSo.mucViec = mucViec;
+      var cac = [
+        el('div', { className: 'tieuDeDA' }, [
+          el('button', { onclick: function () { bao(''); manDuAn(); } }, '← Danh sách dự án'),
+          el('h1', {}, da.maDA + ' - ' + da.ten),
+          el('p', {}, [chip(da.trangThai), el('span', {}, [da.khachHang, da.ngayBatDau && 'Bắt đầu ' + ngayVN(da.ngayBatDau), da.han && 'Hạn ' + ngayVN(da.han)]
+            .filter(Boolean).join(' · '))])
+        ]),
+        hopHoSo.nav,
+        mucViec,
         hopHoSo
       ];
       ve(cac);
@@ -609,7 +646,7 @@
         return nhom === 'HA' ? q.quyenDA !== 'khong' || suaHS : q.quyenHS !== 'khong';
       }).map(function (nhom) {
         var khungBang = el('div');
-        var muc = el('section', { className: 'muc' });
+        var muc = el('section', { className: 'muc muc-' + nhom });
         function veBang() {
           var k = oTim.value.trim().toLowerCase();
           var ds = kq.hoSo.filter(function (h) {
@@ -620,7 +657,7 @@
             : ['Tên', 'Hạng mục', 'Gắn với', 'Ghi chú', 'Ngày', 'Người tải', ''];
           khungBang.replaceChildren(bang(cot, ds.map(function (h) {
             return nhom === 'HS'
-              ? [h.maHoSo, 'R' + h.rev, h.ten, LOAI_HS[h.loai] || h.loai, NHAN[h.trangThai], ngayVN(h.ngayTai), h.tenNguoiTai, nutCua(nhom, h, muc)]
+              ? [el('strong', {}, h.maHoSo), 'R' + h.rev, h.ten, LOAI_HS[h.loai] || h.loai, chip(h.trangThai), ngayVN(h.ngayTai), h.tenNguoiTai, nutCua(nhom, h, muc)]
               : [h.ten, HANG_MUC[h.hangMuc] || '', tenViec[h.lienKet] || '', h.ghiChu, ngayVN(h.ngayTai), h.tenNguoiTai, nutCua(nhom, h, muc)];
           })));
         }
@@ -644,11 +681,21 @@
             }
           }, 'Lấy file từ Drive'));
         }
-        muc.append(el('h2', {}, NHOM[nhom]), khungBang, el('p', {}, duoi));
+        var tong = kq.hoSo.filter(function (h) { return nhomCua(h.loai) === nhom; }).length;
+        muc.append(el('h2', {}, [NHOM[nhom], el('span', { className: 'dem' }, String(tong))]), khungBang, el('p', {}, duoi));
         return muc;
       });
 
-      hop.replaceChildren.apply(hop, [el('p', {}, oTim)].concat(cacMuc));
+      hop.replaceChildren.apply(hop, [el('p', { className: 'thanhTim' }, oTim)].concat(cacMuc));
+
+      // Thanh chuyển nhanh giữa các mục.
+      if (hop.nav) {
+        hop.nav.replaceChildren.apply(hop.nav, [hop.mucViec].concat(cacMuc).map(function (muc) {
+          var tieuDe = muc.querySelector('h2');
+          return el('button', { className: muc.className.split(' ')[1], onclick: function () { muc.scrollIntoView({ behavior: 'smooth' }); } },
+            [tieuDe.firstChild.textContent, el('span', { className: 'dem' }, tieuDe.lastChild.textContent)]);
+        }));
+      }
 
       function formSua(h) {
         var cuaViec = h.loai === 'GV' || h.loai === 'KQ';
@@ -696,14 +743,16 @@
 
       function nhomFile(idViec, loai, nhan, nhanNut) {
         var dong = kq.hoSo.filter(function (h) { return h.loai === loai && h.lienKet === idViec; }).map(function (h) {
-          var cac = [el('span', {}, h.tenFile), el('small', {}, h.tenNguoiTai + ', ' + ngayVN(h.ngayTai))];
+          var cac = [tenKemLoai(h.tenFile), el('small', {}, h.tenNguoiTai + ', ' + ngayVN(h.ngayTai))];
           if (loaiXem(h.tenFile)) cac.push(el('button', { onclick: function () { mo(h, true); } }, 'Xem'));
           cac.push(el('button', { onclick: function () { mo(h); } }, 'Tải'));
           if (h.ghiChu) cac.splice(2, 0, el('small', {}, '- ' + h.ghiChu));
           if (q.quyenDA === 'sua') cac.push(
             el('button', { onclick: function () { hop.xemViec.appendChild(khung); formSua(h); } }, 'Sửa'),
             el('button', { onclick: function () { doiTT(h, 'huy', 'Hủy "' + h.tenFile + '"?'); } }, 'Hủy'));
-          return el('div', { className: 'dongFile' }, cac);
+          var nut = cac.filter(function (x) { return x.tagName === 'BUTTON'; });
+          return el('div', { className: 'dongFile' }, cac.filter(function (x) { return x.tagName !== 'BUTTON'; })
+            .concat(el('span', { className: 'nhomNut' }, nut)));
         });
         var dau = [el('strong', {}, nhan + (dong.length ? ' (' + dong.length + ')' : ''))];
         if (q.quyenDA === 'sua') {
@@ -711,13 +760,13 @@
           oFile.addEventListener('change', function () { taiFileViec(idViec, loai, Array.prototype.slice.call(oFile.files)); });
           dau.push(el('button', { onclick: function () { oFile.click(); } }, nhanNut), oFile);
         }
-        return el('div', {}, [el('div', { className: 'dongFile' }, dau)].concat(dong));
+        return el('div', { className: 'hopFile ' + loai }, [el('div', { className: 'dongFile dau' }, dau)].concat(dong));
       }
 
       Object.keys(hop.oViec || {}).forEach(function (id) {
-        hop.oViec[id].replaceChildren(
+        hop.oViec[id].replaceChildren(el('div', { className: 'haiCot' }, [
           nhomFile(id, 'GV', 'Tài liệu liên quan', 'Thêm tài liệu'),
-          nhomFile(id, 'KQ', 'File kết quả', 'Tải kết quả lên'));
+          nhomFile(id, 'KQ', 'File kết quả', 'Tải kết quả lên')]));
       });
     }).catch(baoLoi);
   }
