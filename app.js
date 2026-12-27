@@ -642,6 +642,7 @@
       var oTim = el('input', { type: 'search', placeholder: 'Tìm theo mã, tên, hạng mục...', value: tuKhoa || '' });
 
       // Không có quyền hồ sơ thì máy chủ không trả hồ sơ, đính kèm nên không hiện hai mục đó.
+      hop.dangMo = hop.dangMo || {};
       var cacMuc = Object.keys(NHOM).filter(function (nhom) {
         return nhom === 'HA' ? q.quyenDA !== 'khong' || suaHS : q.quyenHS !== 'khong';
       }).map(function (nhom) {
@@ -682,7 +683,25 @@
           }, 'Lấy file từ Drive'));
         }
         var tong = kq.hoSo.filter(function (h) { return nhomCua(h.loai) === nhom; }).length;
-        muc.append(el('h2', {}, [NHOM[nhom], el('span', { className: 'dem' }, String(tong))]), khungBang, el('p', {}, duoi));
+        var tieuDe = el('h2', { tabIndex: 0, title: 'Bấm để mở hoặc thu gọn' }, [NHOM[nhom], el('span', { className: 'dem' }, String(tong))]);
+        tieuDe.setAttribute('role', 'button');
+        // Mặc định thu gọn; mục đã mở vẫn mở sau khi lưu, tải file.
+        muc.mo = function (mo) {
+          hop.dangMo[nhom] = mo;
+          muc.classList.toggle('thuGon', !mo);
+          tieuDe.setAttribute('aria-expanded', String(mo));
+        };
+        tieuDe.addEventListener('click', function () { muc.mo(!hop.dangMo[nhom]); });
+        tieuDe.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); muc.mo(!hop.dangMo[nhom]); }
+        });
+        muc.classList.add('gapDuoc');
+        muc.mo(!!hop.dangMo[nhom]);
+        // Đang tìm mà mục có kết quả thì mở ra.
+        oTim.addEventListener('input', function () {
+          if (oTim.value.trim() && khungBang.querySelector('tbody td:not([colspan])')) muc.mo(true);
+        });
+        muc.append(tieuDe, khungBang, el('p', {}, duoi));
         return muc;
       });
 
@@ -692,7 +711,7 @@
       if (hop.nav) {
         hop.nav.replaceChildren.apply(hop.nav, [hop.mucViec].concat(cacMuc).map(function (muc) {
           var tieuDe = muc.querySelector('h2');
-          return el('button', { className: muc.className.split(' ')[1], onclick: function () { muc.scrollIntoView({ behavior: 'smooth' }); } },
+          return el('button', { className: muc.className.split(' ')[1], onclick: function () { if (muc.mo) muc.mo(true); muc.scrollIntoView({ behavior: 'smooth' }); } },
             [tieuDe.firstChild.textContent, el('span', { className: 'dem' }, tieuDe.lastChild.textContent)]);
         }));
       }

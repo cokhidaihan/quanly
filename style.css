@@ -69,6 +69,14 @@ label input, label select { color: var(--chu); }
 .dem { display: inline-block; min-width: 24px; margin-left: 8px; padding: 0 7px; border-radius: 12px; font-size: 12px; line-height: 20px;
   text-align: center; background: #fff; color: var(--chu); border: 1px solid var(--vien); }
 
+/* Mục thu gọn được: tam giác ở tiêu đề. */
+.muc.gapDuoc > h2:first-child { cursor: pointer; user-select: none; }
+.muc.gapDuoc > h2:first-child::after { content: '▶'; margin-left: 14px; font-size: 13px; color: var(--mau); }
+.muc.gapDuoc:not(.thuGon) > h2:first-child::after { content: '▼'; }
+.muc.thuGon > *:not(h2) { display: none; }
+.muc.thuGon { padding-bottom: 0; }
+.muc.thuGon > h2:first-child { margin-bottom: 0; border-radius: 11px; }
+
 /* Mỗi mục là một thẻ, vạch màu và nền tiêu đề riêng để phân biệt. */
 .muc-viec { --mau: var(--xanh); --nenMau: var(--xanhNhat); }
 .muc-HS { --mau: var(--xanhDam); --nenMau: #e3edf4; }
