@@ -165,3 +165,21 @@ img.anh { max-width: 100%; border-radius: 8px; }
 .oFile { min-width: 160px; }
 .themFile { font-size: 12px; padding: 1px 8px; }
 .cacNut { display: flex; flex-wrap: wrap; gap: 6px; }
+.tongHop { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.nhomSo { border: 1px solid #cfe3d8; border-top: 4px solid #2e7d52; border-radius: 10px; padding: 8px 12px; background: #fff; }
+.nhomSo h3 { margin: 0 0 6px; font-size: 14px; color: #1f6b43; }
+.nhomSo dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; margin: 0; font-size: 13px; }
+.nhomSo dt { color: #556; }
+.nhomSo dd { margin: 0; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nhomSo dd.chinh { font-weight: 700; font-size: 15px; }
+.muc-TC td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.muc-TC td small, td small { display: block; color: #778; white-space: normal; }
+/* Bảng tài chính nhiều cột: dùng trang rộng hơn, chữ gọn, tiêu đề được xuống dòng. */
+main:has(.muc-TC:not(.thuGon)), main:has(.bangTC) { max-width: 1480px; }
+.muc-TC th, .muc-TC td, .bangTC th, .bangTC td { padding: 6px 7px; font-size: 13px; }
+.muc-TC th, .bangTC th { white-space: normal; vertical-align: bottom; }
+.muc-TC .nhomNut { flex-direction: column; gap: 3px; }
+.muc-TC .tenFile { max-width: 150px; }
+.muc-TC .oFile { min-width: 130px; }
+.bangTC td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bangTC td:first-child { white-space: normal; min-width: 150px; }
