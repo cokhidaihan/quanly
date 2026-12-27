@@ -21,3 +21,6 @@ form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; background: 
 label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
 #thongBao { padding: 10px 14px; border-radius: 4px; background: #e7f0fb; }
 #thongBao.loi { background: #fdecea; color: #8a1c12; }
+.tre { color: #b3261e; font-weight: 600; }
+button.lienKet { border: 0; padding: 0; background: none; color: #14568f; text-decoration: underline; }
+td { white-space: normal; }
