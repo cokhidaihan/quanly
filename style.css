@@ -25,3 +25,4 @@ label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
 button.lienKet { border: 0; padding: 0; background: none; color: #14568f; text-decoration: underline; }
 td { white-space: normal; }
 img.anh { max-width: 100%; border-radius: 6px; }
+iframe.xemPdf { width: 100%; height: 85vh; border: 1px solid #dde3ea; border-radius: 6px; background: #fff; }

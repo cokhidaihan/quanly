@@ -316,27 +316,48 @@
     }).catch(function () { return file; });
   }
 
-  function moFile(h, khung) {
+  /** Chỉ PDF và ảnh được mở trong trang; loại file lấy theo đuôi để HTML/SVG không chạy được trên web. */
+  var LOAI_XEM = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+    gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' };
+  var urlDangXem = null;
+
+  function loaiXem(tenFile) { return LOAI_XEM[String(tenFile).split('.').pop().toLowerCase()]; }
+
+  function moFile(h, khung, xem) {
     bao('Đang tải file...');
     goi('taiXuong', { id: h.id }).then(function (f) {
       if (f.lon) {
-        bao('File trên 20 MB, không tải qua web được. Nhờ quản trị chia sẻ file này trên Drive: ' + f.tenFile, true);
+        bao('File trên 20 MB, không mở qua web được. Nhờ quản trị chia sẻ file này trên Drive: ' + f.tenFile, true);
         return;
       }
       bao('');
       var nhiPhan = atob(f.duLieu);
       var mang = new Uint8Array(nhiPhan.length);
       for (var i = 0; i < nhiPhan.length; i++) mang[i] = nhiPhan.charCodeAt(i);
-      var url = URL.createObjectURL(new Blob([mang], { type: f.mime }));
+      var mime = xem && loaiXem(f.tenFile);
+      var url = URL.createObjectURL(new Blob([mang], { type: mime || 'application/octet-stream' }));
       var luu = el('a', { href: url, download: f.tenFile }, 'Lưu về máy: ' + f.tenFile);
-      // Chỉ hiện ảnh ngay trên trang; loại khác tải về, không mở trong trang.
-      if (/^image\//.test(f.mime)) {
-        khung.replaceChildren(el('p', {}, luu), el('img', { src: url, alt: h.ten, className: 'anh' }));
-        khung.scrollIntoView();
-      } else {
+      if (urlDangXem) URL.revokeObjectURL(urlDangXem);
+      urlDangXem = url;
+      if (!mime) {
         khung.replaceChildren(el('p', {}, luu));
         luu.click();
+        return;
       }
+      var dong = el('button', {
+        onclick: function () { khung.replaceChildren(); URL.revokeObjectURL(url); urlDangXem = null; }
+      }, 'Đóng');
+      var thanh = [dong, ' ', luu];
+      var noiDung;
+      if (mime === 'application/pdf') {
+        // Trình duyệt điện thoại thường không hiện PDF trong khung, nên có thêm liên kết mở tab mới.
+        thanh.push(' · ', el('a', { href: url, target: '_blank', rel: 'noopener' }, 'Mở trong tab mới'));
+        noiDung = el('iframe', { src: url, title: h.ten, className: 'xemPdf' });
+      } else {
+        noiDung = el('img', { src: url, alt: h.ten, className: 'anh' });
+      }
+      khung.replaceChildren(el('h2', {}, h.ten), el('p', {}, thanh), noiDung);
+      khung.scrollIntoView();
     }).catch(baoLoi);
   }
 
@@ -416,7 +437,8 @@
       }
 
       function nutCua(h) {
-        var cac = [el('button', { onclick: function () { moFile(h, xemFile); } }, nhom === 'HA' ? 'Xem' : 'Tải')];
+        var cac = [el('button', { onclick: function () { moFile(h, xemFile); } }, 'Tải')];
+        if (loaiXem(h.tenFile)) cac.unshift(el('button', { onclick: function () { moFile(h, xemFile, true); } }, 'Xem'), ' ');
         var sua = suaHS || (h.loai === 'HA' && q.quyenDA === 'sua');
         if (sua && h.trangThai !== 'huy') {
           if (h.trangThai === 'nhap') {
