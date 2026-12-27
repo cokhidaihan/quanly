@@ -24,3 +24,4 @@ label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
 .tre { color: #b3261e; font-weight: 600; }
 button.lienKet { border: 0; padding: 0; background: none; color: #14568f; text-decoration: underline; }
 td { white-space: normal; }
+img.anh { max-width: 100%; border-radius: 6px; }
