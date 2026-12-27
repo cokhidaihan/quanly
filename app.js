@@ -595,6 +595,7 @@
           if (h.trangThai === 'nhap') {
             cac.push(' ', el('button', { onclick: function () { doiTT(h, 'phat_hanh', 'Phát hành ' + h.maHoSo + ' R' + h.rev + '?'); } }, 'Phát hành'));
           }
+          cac.push(' ', el('button', { onclick: function () { muc.appendChild(khung); formSua(h); } }, 'Sửa'));
           if (h.maHoSo) cac.push(' ', el('button', { onclick: function () { muc.appendChild(khung); form(nhom, h); } }, 'Rev mới'));
           cac.push(' ', el('button', { onclick: function () { doiTT(h, 'huy', 'Hủy "' + h.ten + '"?'); } }, 'Hủy'));
         }
@@ -649,6 +650,25 @@
 
       hop.replaceChildren.apply(hop, [el('p', {}, oTim)].concat(cacMuc));
 
+      function formSua(h) {
+        var cuaViec = h.loai === 'GV' || h.loai === 'KQ';
+        var daPhatHanh = h.maHoSo && h.trangThai !== 'nhap';
+        var tenHienTai = cuaViec ? h.tenFile.replace(/\.[A-Za-z0-9]{1,8}$/, '') : h.ten;
+        var truong = [];
+        if (!daPhatHanh) truong.push(['ten', cuaViec ? 'Tên file (không gồm đuôi)' : 'Tên', 'text', tenHienTai]);
+        if (h.loai === 'HA' || h.loai === 'TL') {
+          truong.push(['hangMuc', 'Hạng mục', Object.keys(HANG_MUC).map(function (k) { return [k, HANG_MUC[k]]; }), h.hangMuc]);
+          truong.push(['lienKet', 'Gắn với công việc, hồ sơ', [['', '(không)']].concat(Object.keys(tenViec).map(function (id) { return [id, tenViec[id]]; })), h.lienKet]);
+        }
+        truong.push(['ghiChu', 'Ghi chú', 'text', h.ghiChu]);
+        khung.replaceChildren(el('h2', {}, 'Sửa: ' + (h.maHoSo ? h.maHoSo + ' R' + h.rev : h.tenFile)), bieuMau(truong, function (moi) {
+          moi.id = h.id;
+          if (daPhatHanh) moi.ten = h.ten;
+          return goi('suaHoSo', moi).then(function () { bao('Đã lưu.'); veHoSo(maDA, hop, oTim.value); });
+        }), el('p', {}, el('button', { onclick: function () { khung.replaceChildren(); } }, 'Đóng')));
+        khung.scrollIntoView({ block: 'nearest' });
+      }
+
       /* ----- File dưới từng công việc ----- */
 
       function taiFileViec(idViec, loai, files) {
@@ -679,7 +699,10 @@
           var cac = [el('span', {}, h.tenFile), el('small', {}, h.tenNguoiTai + ', ' + ngayVN(h.ngayTai))];
           if (loaiXem(h.tenFile)) cac.push(el('button', { onclick: function () { mo(h, true); } }, 'Xem'));
           cac.push(el('button', { onclick: function () { mo(h); } }, 'Tải'));
-          if (q.quyenDA === 'sua') cac.push(el('button', { onclick: function () { doiTT(h, 'huy', 'Hủy "' + h.tenFile + '"?'); } }, 'Hủy'));
+          if (h.ghiChu) cac.splice(2, 0, el('small', {}, '- ' + h.ghiChu));
+          if (q.quyenDA === 'sua') cac.push(
+            el('button', { onclick: function () { hop.xemViec.appendChild(khung); formSua(h); } }, 'Sửa'),
+            el('button', { onclick: function () { doiTT(h, 'huy', 'Hủy "' + h.tenFile + '"?'); } }, 'Hủy'));
           return el('div', { className: 'dongFile' }, cac);
         });
         var dau = [el('strong', {}, nhan + (dong.length ? ' (' + dong.length + ')' : ''))];
