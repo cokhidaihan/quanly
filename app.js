@@ -1143,7 +1143,7 @@
     return muc;
   }
 
-  var LOAI_TL_MUA = { HD: 'Hợp đồng', BG: 'Báo giá', XN: 'Xác nhận đặt hàng', CO: 'CO', CQ: 'CQ', KHAC: 'Tài liệu khác' };
+  var LOAI_TL_MUA = { HD: 'Hợp đồng', BG: 'Báo giá', XN: 'Xác nhận đặt hàng', CO: 'CO, CQ', CQ: 'CO, CQ', KHAC: 'Tài liệu khác' };
 
   function manMuaHang(locDA) {
     var lan = ++lanVe;
@@ -1212,7 +1212,8 @@
     }
 
     function truongFile() {
-      return Object.keys(LOAI_TL_MUA).map(function (k) { return ['tl_' + k, LOAI_TL_MUA[k] + ' (nếu có)', 'files']; });
+      // CO và CQ chung một ô (lưu loại CO); giữ mã CQ để hiện nhãn file đã tải trước đây.
+      return Object.keys(LOAI_TL_MUA).filter(function (k) { return k !== 'CQ'; }).map(function (k) { return ['tl_' + k, LOAI_TL_MUA[k] + ' (nếu có)', 'files']; });
     }
     /** Tách file đã chọn khỏi dữ liệu biểu mẫu; chặn file quá lớn trước khi lưu đơn. */
     function layFile(d) {
